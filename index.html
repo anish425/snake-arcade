@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anish's Cyber Neon Snake</title>
+    <style>
+        body { 
+            background: radial-gradient(circle at center, #0d0d1a 0%, #05050a 100%); 
+            color: #fff; 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 10px; 
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        .game-container { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            background: rgba(20, 20, 35, 0.85); 
+            padding: 15px; 
+            border-radius: 16px; 
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3), inset 0 0 15px rgba(0, 240, 255, 0.1); 
+            width: 100%; 
+            max-width: 400px; 
+            backdrop-filter: blur(10px);
+            transition: transform 0.05s ease;
+        }
+        .info-panel { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: rgba(10, 10, 20, 0.9); 
+            padding: 12px; 
+            border-radius: 8px; 
+            border-left: 4px solid #ff007f;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.2);
+        }
+        .info-panel h2 { margin: 0; font-size: 1.1em; letter-spacing: 1px; color: #ff007f; text-shadow: 0 0 8px rgba(255, 0, 127, 0.6); }
+        #status { color: #00f0ff; font-size: 0.85em; margin: 4px 0 0 0; text-shadow: 0 0 5px rgba(0, 240, 255, 0.5); font-weight: bold;}
+        .score-box { font-size: 1.1em; color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.6); font-weight: bold; }
+        
+        /* Neon Audio Activation Button */
+        #audioBtn {
+            background: rgba(255, 0, 127, 0.1);
+            border: 1px solid #ff007f;
+            color: #ff007f;
+            padding: 6px;
+            font-size: 0.8em;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            text-shadow: 0 0 5px #ff007f;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.2);
+            text-transform: uppercase;
+            width: 100%;
+        }
+        #audioBtn.active {
+            border-color: #39ff14;
+            color: #39ff14;
+            background: rgba(57, 255, 20, 0.1);
+            text-shadow: 0 0 5px #39ff14;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+        }
+
+        .canvas-wrapper { position: relative; width: 100%; padding-top: 100%; }
+        canvas { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: #030307; 
+            border: 2px solid #00f0ff; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+        
+        /* Mobile Touch D-Pad Controls */
+        .dpad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; width: 150px; height: 150px; margin: 10px auto 0 auto; }
+        .dpad-btn { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(0, 240, 255, 0.4); 
+            border-radius: 50%; 
+            color: #00f0ff; 
+            font-size: 18px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            user-select: none; 
+            -webkit-user-select: none; 
+            touch-action: manipulation; 
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 240, 255, 0.2);
+            transition: all 0.1s ease;
+        }
+        .dpad-btn:active { 
+            background: #00f0ff; 
+            color: #000; 
+            box-shadow: 0 0 15px #00f0ff; 
+            transform: scale(0.95);
+        }
+        #btnUp { border-color: #ff007f; color: #ff007f; box-shadow: 0 0 5px rgba(255, 0, 127, 0.2); }
+        #btnUp:active { background: #ff007f; color: #000; box-shadow: 0 0 15px #ff007f; }
+        .dpad-center { background: transparent; pointer-events: none; }
+        
+        .leaderboard { 
+            background: rgba(10, 10, 20, 0.9); 
+            padding: 12px; 
+            border-radius: 8px; 
+            max-height: 110px; 
+            overflow-y: auto; 
+            font-size: 0.85em; 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .leaderboard h3 { margin: 0 0 8px 0; font-size: 1em; color: #39ff14; text-shadow: 0 0 5px rgba(57, 255, 20, 0.5); }
+        ol { padding-left: 20px; margin: 0; color: #ccc; }
+        li { margin-bottom: 4px; }
+        .creator-tag { color: #ff007f; font-weight: bold; text-shadow: 0 0 5px rgba(255, 0, 127, 0.5); }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="container">
+    <div class="info-panel">
+        <div>
+            <h2>NEON SNAKE CODE</h2>
+            <p id="status">TAP TO RUMBLE</p>
+        </div>
+        <div class="score-box">SCORE: <span id="currentScore">0</span></div>
+    </div>
+
+    <button id="audioBtn">🔇 Audio Disabled (Tap to Enable)</button>
+
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+    </div>
+
+    <div class="dpad">
+        <div></div>
+        <button class="dpad-btn" id="btnUp">▲</button>
+        <div></div>
+        <button class="dpad-btn" id="btnLeft">◀</button>
+        <div class="dpad-center"></div>
+        <button class="dpad-btn" id="btnRight">▶</button>
+        <div></div>
+        <button class="dpad-btn" id="btnDown">▼</button>
+        <div></div>
+    </div>
+
+    <div class="leaderboard">
+        <h3>🏆 TOP CYBER RUNNERS</h3>
+        <ol id="scoreList">Loading netrunners...</ol>
+    </div>
+    <div class="creator-tag">Created by — Anish Chattopadhyay</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const container = document.getElementById('container');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('currentScore');
+  const statusEl = document.getElementById('status');
+  const scoreListEl = document.getElementById('scoreList');
+  const audioBtn = document.getElementById('audioBtn');
+
+  const API_URL = 'https://onrender.com'; // placeholder
+  const GRID_SIZE = 20;
+  const TILE_COUNT = canvas.width / GRID_SIZE;
+  // Game tick interval (milliseconds). Increase to slow the snake.
+  const TICK_MS = 160;
+
+  let snake = [{ x: 10, y: 10 }, { x: 10, y: 11 }, { x: 10, y: 12 }];
+  let food = { x: 5, y: 5 };
+  let dx = 0, dy = 0;
+  // buffered direction to apply at the next game tick
+  let pendingDx = null, pendingDy = null;
+  let score = 0;
+  let gameStarted = false;
+  let particles = [];
+
+  let audioCtx = null;
+
+  audioBtn.addEventListener('click', () => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioBtn.innerText = '🔊 Audio System Active';
+    audioBtn.classList.add('active');
+  });
+
+  function playSound(freq, type = 'sine', duration = 0.05, easeOut = false) {
+    if (!audioCtx || audioCtx.state === 'suspended') return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (easeOut) osc.frequency.exponentialRampToValueAtTime(freq * 2, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {
+      // ignore audio errors
+    }
+  }
+
+  function fetchLeaderboard() {
+    // placeholder: emulate async fetch
+    scoreListEl.innerHTML = '';
+    const sample = ['Neo — 420', 'Trinity — 380', 'Cypher — 300'];
+    sample.forEach(s => {
+      const li = document.createElement('li'); li.textContent = s; scoreListEl.appendChild(li);
+    });
+  }
+
+  function bindDirectionButton(id, tx, ty) {
+    const b = document.getElementById(id);
+    if (!b) return;
+    // Use pointer events for better cross-device responsiveness and
+    // fall back to touch/click for older browsers.
+    b.addEventListener('pointerdown', e => { e.preventDefault(); setDirection(tx, ty); });
+    b.addEventListener('touchstart', e => { e.preventDefault(); setDirection(tx, ty); }, { passive: false });
+    b.addEventListener('click', () => setDirection(tx, ty));
+  }
+
+  function setDirection(newDx, newDy) {
+    if (!gameStarted) { gameStarted = true; statusEl.innerText = 'SYSTEM ACTIVE'; }
+    // prevent reversing relative to current direction
+    if ((newDx === -dx && dx !== 0) || (newDy === -dy && dy !== 0)) return;
+    // prevent reversing relative to already-buffered direction
+    if ((pendingDx !== null && newDx === -pendingDx) || (pendingDy !== null && newDy === -pendingDy)) return;
+    // buffer the direction to apply at the next tick — avoids multiple rapid changes breaking control
+    pendingDx = newDx; pendingDy = newDy;
+    playSound(180, 'triangle', 0.04, false);
+  }
+
+  function handleKeyboardInput(e) {
+    const k = (e.key || '').toLowerCase();
+    switch (k) {
+      case 'arrowup':
+      case 'w':
+        setDirection(0, -1); break;
+      case 'arrowdown':
+      case 's':
+        setDirection(0, 1); break;
+      case 'arrowleft':
+      case 'a':
+        setDirection(-1, 0); break;
+      case 'arrowright':
+      case 'd':
+        setDirection(1, 0); break;
+    }
+  }
+
+  function updateGame() {
+    updateParticles();
+    // apply any buffered direction before moving
+    if (pendingDx !== null || pendingDy !== null) {
+      dx = pendingDx === null ? dx : pendingDx;
+      dy = pendingDy === null ? dy : pendingDy;
+      pendingDx = null; pendingDy = null;
+    }
+
+    if (dx !== 0 || dy !== 0) {
+      moveSnake();
+      if (checkCollision()) { playSound(100, 'sawtooth', 0.25); triggerScreenShake(); endGame(); return; }
+      const head = snake[0];
+      if (head.x === food.x && head.y === food.y) {
+        playSound(400, 'square', 0.12, true);
+        score += 10; scoreEl.innerText = score;
+        spawnNeonParticles(food.x * GRID_SIZE + GRID_SIZE/2, food.y * GRID_SIZE + GRID_SIZE/2);
+        generateFoodPosition();
+      } else {
+        snake.pop();
+      }
+    }
+    renderGrid();
+  }
+
+  function moveSnake() { const head = { x: snake[0].x + dx, y: snake[0].y + dy }; snake.unshift(head); }
+
+  function checkCollision() {
+    const head = snake[0];
+    if (head.x < 0 || head.x >= TILE_COUNT || head.y < 0 || head.y >= TILE_COUNT) return true;
+    for (let i = 1; i < snake.length; i++) if (snake[i].x === head.x && snake[i].y === head.y) return true;
+    return false;
+  }
+
+  function generateFoodPosition() {
+    food.x = Math.floor(Math.random() * TILE_COUNT);
+    food.y = Math.floor(Math.random() * TILE_COUNT);
+    if (snake.some(s => s.x === food.x && s.y === food.y)) generateFoodPosition();
+  }
+
+  function spawnNeonParticles(x, y) { for (let i = 0; i < 12; i++) particles.push({ x, y, vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, alpha: 1, color: '#ff007f' }); }
+
+  function updateParticles() { for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.04; if (p.alpha <= 0) particles.splice(i,1); } }
+
+  function triggerScreenShake() { container.style.transform = `translate(${(Math.random()-0.5)*15}px, ${(Math.random()-0.5)*15}px)`; setTimeout(() => container.style.transform = 'translate(0,0)', 80); }
+
+  function renderGrid() {
+    ctx.fillStyle = '#030307'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = 'rgba(0,240,255,0.04)'; ctx.lineWidth = 1;
+    for (let i = 0; i < canvas.width; i += GRID_SIZE) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke(); }
+    particles.forEach(p => { ctx.save(); ctx.globalAlpha = p.alpha; ctx.shadowBlur = 10; ctx.shadowColor = p.color; ctx.fillStyle = p.color; ctx.fillRect(p.x,p.y,4,4); ctx.restore(); });
+    snake.forEach((s, idx) => { ctx.save(); if (idx===0) { ctx.fillStyle='#00f0ff'; ctx.shadowColor='#00f0ff'; ctx.shadowBlur=12; } else { ctx.fillStyle='#39ff14'; ctx.shadowColor='#39ff14'; ctx.shadowBlur=6; } ctx.fillRect(s.x*GRID_SIZE+1, s.y*GRID_SIZE+1, GRID_SIZE-2, GRID_SIZE-2); ctx.restore(); });
+    ctx.save(); ctx.fillStyle='#ff007f'; ctx.shadowColor='#ff007f'; ctx.shadowBlur=14; ctx.fillRect(food.x*GRID_SIZE+2, food.y*GRID_SIZE+2, GRID_SIZE-4, GRID_SIZE-4); ctx.restore();
+  }
+
+  function resetGame() {
+    snake = [{ x: 10, y: 10 }, { x: 10, y: 11 }, { x: 10, y: 12 }];
+    dx = 0; dy = 0;
+    score = 0; scoreEl.innerText = score;
+    particles = [];
+    generateFoodPosition();
+    statusEl.innerText = 'READY';
+    container.style.transform = 'translate(0,0)';
+    gameStarted = false;
+  }
+
+  function endGame() {
+    statusEl.innerText = 'GAME OVER';
+    dx = 0; dy = 0; gameStarted = false;
+    // prompt the user to continue — if yes, reset and wait for input; if no, remain stopped
+    setTimeout(() => {
+      try {
+        const again = confirm('Game Over. Do you want to continue?');
+        if (again) {
+          resetGame();
+        } else {
+          statusEl.innerText = 'GAME OVER';
+        }
+      } catch (e) {
+        // if confirm is blocked for any reason, just leave game over state
+        statusEl.innerText = 'GAME OVER';
+      }
+    }, 80);
+  }
+
+  // bindings
+  window.addEventListener('keydown', handleKeyboardInput);
+  bindDirectionButton('btnUp', 0, -1); bindDirectionButton('btnDown', 0, 1);
+  bindDirectionButton('btnLeft', -1, 0); bindDirectionButton('btnRight', 1, 0);
+
+  fetchLeaderboard();
+  setInterval(updateGame, TICK_MS);
+})();
+</script>
+
+</body>
+</html>
